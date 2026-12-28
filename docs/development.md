@@ -38,7 +38,7 @@ A **Telegram Mini App** shop that sells **digital goods** (accounts, keys, gift 
 | **miniapp** | Customers, inside Telegram | `apps/miniapp` |
 | **admin** | Shop owner/staff | `apps/admin` |
 | **api** | Backend for all clients | `apps/api` |
-| **bot** | Telegram entry point + notifications | `apps/bot` |
+| **bot** | Telegram entry point + notifications | `apps/api/src/bot` (runs inside the API) |
 
 **Digital‑goods model:** a `Product` is a listing; its stock is a pile of `StockItem`s, each holding one secret payload. Buying reserves items; on payment they're marked sold and their payload is **revealed to the buyer** (delivery = reveal, no shipping).
 
@@ -121,7 +121,6 @@ pnpm install                 # install all workspaces
 
 # copy env templates (already done in this project; see section 8)
 cp apps/api/.env.example     apps/api/.env
-cp apps/bot/.env.example     apps/bot/.env
 cp apps/admin/.env.example   apps/admin/.env
 cp apps/miniapp/.env.example apps/miniapp/.env
 
@@ -145,16 +144,18 @@ Each app reads its own `.env` (git‑ignored). `.env.example` files document eve
 | `JWT_EXPIRES_IN` | token lifetime (`7d`) |
 | `BOT_TOKEN` | @BotFather token — also used to verify Mini App initData |
 | `ALLOW_INSECURE_TELEGRAM_AUTH` | `true` allows browser testing without real initData (**dev only**) |
-| `BOT_NOTIFY_URL` | where the API posts events for the bot (`http://localhost:4001/notify`) |
-| `BOT_NOTIFY_SECRET` | shared secret between API and bot |
+| `MINIAPP_URL` | public HTTPS URL of the mini app (bot "Open Shop" button) |
+| `ADMIN_CHAT_ID` | optional chat id that gets support messages |
+| `WEBHOOK_URL` | public base URL for webhook mode; blank = long polling (local) |
+| `BOT_WEBHOOK_SECRET` | secret Telegram sends with each webhook call |
 | `TON_WALLET_ADDRESS` | shop's receiving wallet |
 | `TON_API_BASE` | `https://toncenter.com/api/v2` or `https://testnet.toncenter.com/api/v2` |
 | `TON_API_KEY` | toncenter API key (verify payments) |
 | `TON_USD_RATE` | fixed TON/USD rate for MVP (`5`) |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` | seed admin login |
 
-### `apps/bot/.env`
-`BOT_TOKEN` · `MINIAPP_URL` (public HTTPS URL of the mini app) · `NOTIFY_PORT` (`4001`) · `BOT_NOTIFY_SECRET` (must match API) · `ADMIN_CHAT_ID` (optional, receives support messages)
+### Bot settings
+The bot now runs inside `apps/api` (see section 2), so its settings (`BOT_TOKEN`, `MINIAPP_URL`, `ADMIN_CHAT_ID`, `WEBHOOK_URL`, `BOT_WEBHOOK_SECRET`) live in `apps/api/.env`. The old `apps/bot` folder is empty.
 
 ### `apps/admin/.env` and `apps/miniapp/.env`
 `VITE_API_URL` — the API base. Admin uses `http://localhost:4000/api`. The **mini app uses `/api`** (relative), which Vite proxies to the backend so the app works through a single tunnel URL.
@@ -172,22 +173,21 @@ pnpm dev            # runs all apps in parallel
 pnpm dev:api        # API      → http://localhost:4000/api
 pnpm dev:admin      # admin    → http://localhost:5174
 pnpm dev:miniapp    # mini app → http://localhost:5173
-pnpm dev:bot        # bot (long polling) + notify server on :4001
 pnpm seed           # (re)seed demo data
 pnpm build          # build all
 pnpm typecheck      # typecheck all
 ```
 
-**Ports:** API `4000` · miniapp `5173` · admin `5174` · bot‑notify `4001` · MongoDB `27017`.
+**Ports:** API `4000` (the bot runs inside it) · miniapp `5173` · admin `5174` · MongoDB `27017`.
 
 ---
 
 ## 10. Current live dev state
-Set up during development on this machine:
+Old notes from the first dev machine (Windows). Not needed to run the project.
 
 - **MongoDB:** the installed Windows service (`MongoDB` 6.0) was stopped; we run a **temporary `mongod`** on `27017` with a temp data dir. For a permanent DB, run `net start MongoDB` (Administrator) and re‑seed.
 - **Bot:** **@ZonaetShop_bot** — token set & verified, running (long polling).
-- **Tunnel:** a **cloudflared quick tunnel** exposes the mini app over HTTPS. ⚠️ **The `*.trycloudflare.com` URL is ephemeral** — it changes on restart; when it does, update `apps/bot/.env` → `MINIAPP_URL` and restart the bot.
+- **Tunnel:** a **cloudflared quick tunnel** exposes the mini app over HTTPS. ⚠️ **The `*.trycloudflare.com` URL is ephemeral** — it changes on restart; when it does, update `apps/api/.env` → `MINIAPP_URL` and restart the API.
 - **TON:** **testnet** (`TON_WALLET_ADDRESS` set, `TON_API_BASE=testnet.toncenter.com`), `TON_API_KEY` pending.
 
 ---

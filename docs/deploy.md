@@ -57,7 +57,7 @@ You deploy **two separate Vercel projects** from the **same** repo — one for t
 ### Register the mini app in Telegram
 Once you have the mini app's Vercel URL:
 - **@BotFather** → `/mybots` → your bot → **Bot Settings → Menu Button** → set URL to the mini app's Vercel URL.
-- Also update `apps/bot/.env` → `MINIAPP_URL` to that URL (used by the "Open Shop" button).
+- Also set `MINIAPP_URL` to that URL in the Render env vars (and in `apps/api/.env` for local runs). The "Open Shop" button uses it.
 
 ---
 
