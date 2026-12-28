@@ -7,7 +7,6 @@ export const notFound: RequestHandler = (req, _res, next) => {
   next(ApiError.notFound(`Route not found: ${req.method} ${req.originalUrl}`));
 };
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   const status = err instanceof ApiError ? err.status : 500;
   const code = err instanceof ApiError ? err.code : 'internal_error';
